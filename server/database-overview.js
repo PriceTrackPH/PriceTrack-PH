@@ -17,7 +17,7 @@ export async function databaseOverview(primary, headers) {
     const total = count.headers.get("content-range")?.split("/")[1];
     if (!total || !/^\d+$/.test(total)) throw new Error("Missing product count");
     const email = emails.get(owner) || process.env[`SUPABASE_${owner.toUpperCase()}_EMAIL`]?.trim() || null;
-    const result = { ...row, email, assigned: Number(total), status: "Unconfigured", project: null, lastCheck: null, sizeBytes: null, variationCount: null };
+    const result = { ...row, email, assigned: Number(total), status: "Unconfigured", project: null, lastCheck: null, sizeBytes: null, mainSizeBytes: null, variationCount: null };
     let config;
     try { config = databaseConfig(process.env, owner); } catch { return result; }
     result.project = new URL(config.url).hostname.split(".")[0];
@@ -27,9 +27,12 @@ export async function databaseOverview(primary, headers) {
       result.status = "Connected";
     } catch { result.status = "Check failed"; }
     try {
-      const response = await read(config.url + "/rest/v1/rpc/admin_database_size_bytes", serviceHeaders(config.secret));
-      const bytes = await response.json();
-      if (Number.isSafeInteger(bytes) && bytes >= 0) result.sizeBytes = bytes;
+      const response = await read(config.url + "/rest/v1/rpc/admin_database_size_breakdown", serviceHeaders(config.secret));
+      const { main, total } = await response.json();
+      if (Number.isSafeInteger(main) && Number.isSafeInteger(total) && main >= 0 && total >= main) {
+        result.sizeBytes = total;
+        result.mainSizeBytes = main;
+      }
     } catch { /* Keep other metrics available if the size query fails. */ }
     try {
       const response = await read(config.url + "/rest/v1/product_variations?select=id&limit=1",
