@@ -2,11 +2,11 @@ import crypto from "node:crypto";
 import { databaseConfig, productOwner, serviceHeaders } from "./product-owner.js";
 
 const hash = value => crypto.createHash("sha256").update(value).digest("hex");
-export async function recordRoutingFailure(env, body, owner, status=503, fetcher=fetch) {
+export async function recordRoutingFailure(env, body, owner, status=503, fetcher=fetch, context={}) {
   try {
     const primary=databaseConfig(env,'db1');
     await fetcher(`${primary.url}/rest/v1/diagnostic_events`,{method:'POST',headers:{...serviceHeaders(primary.secret),'content-type':'application/json',Prefer:'return=minimal'},signal:AbortSignal.timeout(8000),
-      body:JSON.stringify({event_type:'record_failure',source:'record-price',shop_id:body.shopId,product_id:body.productId,status_code:status,error_code:'database_route_unconfirmed',details:{database:owner}})});
+      body:JSON.stringify({event_type:'record_failure',source:'record-price',shop_id:body.shopId,product_id:body.productId,status_code:status,error_code:'database_route_unconfirmed',details:{database:owner,...context}})});
   }catch{ /* A diagnostics outage must not hide the original recording error. */ }
 }
 export async function recordOwnedProduct(env, body, incomingHeaders = {}, fetcher = fetch, internalAuthorized = false) {
@@ -38,7 +38,15 @@ export async function recordOwnedProduct(env, body, incomingHeaders = {}, fetche
   const headers = { ...serviceHeaders(primary.secret), "content-type": "application/json" };
   async function rpc(name, data) {
     const r = await fetcher(`${primary.url}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
-    if (!r.ok) throw Error("Unable to confirm the owned collection in the central queue");
+    if (!r.ok) {
+      const problem = await r.json().catch(() => null);
+      const error = new Error("Unable to confirm the owned collection in the central queue");
+      error.routingContext = { stage: name, upstream_status: r.status };
+      if (typeof problem?.code === "string" && /^[A-Z0-9_]{1,24}$/.test(problem.code)) {
+        error.routingContext.upstream_code = problem.code;
+      }
+      throw error;
+    }
   }
   const check = receipt.check && { ...receipt.check, metadata: Object.fromEntries(
     ["all_variations_sold_out", "all_variations_unchanged", "skip_sold_out", "skip_unchanged_day", "recorded_extension"]
