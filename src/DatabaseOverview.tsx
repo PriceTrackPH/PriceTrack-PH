@@ -17,8 +17,13 @@ function DatabaseSize({ db }: { db: Database }) {
   const main = db.mainSizeBytes;
   if (total == null || main == null) return <>—</>;
   const mb = (bytes: number) => (bytes / 1_000_000).toFixed(1);
-  const explanation = `Main database: ${mb(main)} MB + other PostgreSQL databases: ${mb(total - main)} MB. Combined: ${mb(total)} MB, rounded to the nearest MB. This is the live database space used in this project.`;
-  return <abbr title={explanation} tabIndex={0} aria-label={explanation} style={{ cursor: "help" }}>{number(Math.round(total / 1_000_000))} MB</abbr>;
+  const explanation = [
+    `Main database: ${mb(main)} MB`,
+    `Other PostgreSQL databases: +${mb(total - main)} MB`,
+    `Combined: ${mb(total)} MB (${number(Math.round(total / 1_000_000))} MB rounded)`,
+    "Current database storage used by this project."
+  ].join("\n");
+  return <span title={explanation} tabIndex={0} aria-label={explanation} style={{ cursor: "help" }}>{number(Math.round(total / 1_000_000))} MB</span>;
 }
 
 export default function DatabaseOverview() {
