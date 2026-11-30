@@ -64,3 +64,12 @@
   .db-summary .db-refresh { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
   .db-storage-meter { grid-row: 3; }
 }
+
+.db-card > button, .db-card form button {
+  background: #1b1844; color: white; border: 1px solid var(--db-border);
+  padding: .45rem .7rem; border-radius: .5rem; font: inherit; cursor: pointer;
+}
+.db-card form { margin-block: .6rem; padding: .8rem; border: 1px solid var(--db-border); border-radius: .6rem; }
+.db-card form label { display: block; margin-bottom: .5rem; }
+.db-card form input { display: block; box-sizing: border-box; width: 100%; margin-top: .3rem; padding: .4rem; font: inherit; }
+.db-card form button + button { margin-inline-start: .5rem; }
