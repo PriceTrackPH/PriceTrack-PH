@@ -41,3 +41,26 @@
 
 .db-overview time { white-space: nowrap; }
 .db-card dl { grid-template-columns: minmax(0, 1fr) max-content; }
+
+.db-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) auto;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  border-inline-start-width: 1px;
+}
+.db-summary .db-product-count { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.1; }
+.db-summary-storage { padding-inline: clamp(1rem, 3vw, 2rem); border-inline: 1px solid var(--db-border); }
+.db-storage-values { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.db-storage-values strong { color: var(--db-accent); font-size: 1.75rem; }
+.db-summary-storage progress { width: 100%; height: .65rem; display: block; margin-top: .55rem; accent-color: var(--db-accent); appearance: none; border: 0; border-radius: 1rem; overflow: hidden; background: var(--db-track); }
+.db-summary-storage progress::-webkit-progress-bar { background: var(--db-track); }
+.db-summary-storage progress::-webkit-progress-value { background: var(--db-accent); border-radius: 1rem; }
+.db-summary-storage progress::-moz-progress-bar { background: var(--db-accent); border-radius: 1rem; }
+.db-overview .db-summary .db-refresh { background: #7839b2; }
+.db-overview .db-summary .db-refresh:hover { background: #653099; }
+@media (max-width: 680px) {
+  .db-summary { grid-template-columns: 1fr auto; align-items: center; }
+  .db-summary-storage { grid-column: 1 / -1; grid-row: 2; border-inline: 0; border-top: 1px solid var(--db-border); padding: 1rem 0 0; }
+  .db-summary .db-refresh { grid-column: 2; grid-row: 1; }
+}
