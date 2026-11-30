@@ -3,7 +3,7 @@ import "./database-overview.css";
 
 type Database = {
   statsFetchedAt?: string;
-  database_id: string; assigned: number; product_limit: number; reserved_slots: number;
+  database_id: string; email?: string | null; assigned: number; product_limit: number; reserved_slots: number;
   accepts_new: boolean; capacity_available: boolean; status: string; project: string | null; lastCheck: string | null; sizeBytes: number | null; variationCount: number | null;
 };
 type Snapshot = { totalAssigned?: number; databases: Database[]; checkedAt: string };
@@ -63,7 +63,7 @@ export default function DatabaseOverview() {
       </p>}
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
-      <dl><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
+      <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
       <dt style={{ whiteSpace: "nowrap" }}>Last check</dt><dd>{db.lastCheck ? <time dateTime={db.lastCheck}>{time(db.lastCheck)}</time> : "—"}</dd></dl>
       {db.project && <a href={"https://supabase.com/dashboard/project/" + encodeURIComponent(db.project)} target="_blank" rel="noreferrer">Open Supabase project ↗</a>}
     </article>)}</div></>}
