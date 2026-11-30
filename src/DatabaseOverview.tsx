@@ -30,7 +30,6 @@ export default function DatabaseOverview() {
     finally { setLoading(false); }
   }
   useEffect(() => { void refresh(); }, []);
-  const eligible = snapshot?.databases.filter(db => db.accepts_new && db.capacity_available && available(db) > 0) || [];
   return <main className="health-page"><div className="health-shell db-overview">
     <div className="health-heading"><div><span className="health-kicker">PRIVATE ADMIN</span><h1>Supabase databases</h1>
     {snapshot && <p>Updated <time dateTime={snapshot.checkedAt}>{time(snapshot.checkedAt)}</time></p>}</div>
@@ -38,7 +37,7 @@ export default function DatabaseOverview() {
     {login && <p><a href="/admin">Sign in to the admin dashboard</a> to view database information.</p>}
     {error && <div role="alert">{error} {!snapshot && <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button>}</div>}
     {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.databases.reduce((n, row) => n + row.assigned, 0))}</strong></div>
-    <div>New product routing<strong>{eligible.map(row => databaseName(row.database_id)).join(" → ") || "Closed"}</strong></div><button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
+    <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
     <div className="db-grid">{snapshot.databases.map(db => <article className="db-card" key={db.database_id}>
       <header><h2>{databaseName(db.database_id)}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
