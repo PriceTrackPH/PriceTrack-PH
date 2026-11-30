@@ -1376,8 +1376,8 @@ function App() {
         ["Articles", "/admin/articles"],
         ["Affiliate", "/admin/affiliate"],
         ["Collector", "/admin/collector"],
-        ["Store Scanner", "/admin/store-scanner"],
         ["Database", "/database"],
+        ["Store Scanner", "/admin/store-scanner"],
         ["Settings", "/admin/settings"],
       ].map(([title, href]) => {
         const link = document.createElement("a");
