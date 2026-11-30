@@ -114,24 +114,35 @@ export default function DatabaseOverview() {
           ? <>Showing counts from <time dateTime={db.statsFetchedAt}>{time(db.statsFetchedAt)}</time>.</>
           : "Only available stats are shown."}
       </p>}
-      <button type="button" aria-label={"Settings for " + databaseName(db.database_id)} aria-expanded={editing === db.database_id}
+      <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
+      <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
+      <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd><DatabaseSize db={db} /></dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
+      <dt style={{ whiteSpace: "nowrap" }}>Last check</dt><dd>{db.lastCheck ? <time dateTime={db.lastCheck}>{time(db.lastCheck)}</time> : "—"}</dd></dl>
+      <div className="db-card-actions">
+        {db.project && <a href={"https://supabase.com/dashboard/project/" + encodeURIComponent(db.project)} target="_blank" rel="noreferrer">Open Supabase project ↗</a>}
+        <div className="db-settings-anchor" onBlur={event => {
+          if (!saving && editing === db.database_id && !event.currentTarget.contains(event.relatedTarget)) setEditing("");
+        }} onKeyDown={event => {
+          if (!saving && event.key === "Escape") {
+            setEditing("");
+            event.currentTarget.querySelector("button")?.focus();
+          }
+        }}>
+      <button className="db-settings-gear" type="button" aria-label={"Settings for " + databaseName(db.database_id)} aria-expanded={editing === db.database_id}
         disabled={saving || !db.project} onClick={() => {
           setEditing(editing === db.database_id ? "" : db.database_id);
           setLimitInput(String(db.product_limit));
           setLimitError("");
-        }}>⚙ Settings</button>
-      {editing === db.database_id && <form onSubmit={event => { event.preventDefault(); void saveLimit(); }}>
+        }}>⚙</button>
+      {editing === db.database_id && <form aria-label={"Product limit for " + databaseName(db.database_id)} onSubmit={event => { event.preventDefault(); void saveLimit(); }}>
         <label>Product limit <input type="number" min={1} max={15000} step={1} required autoFocus disabled={saving}
           value={limitInput} onChange={event => setLimitInput(event.target.value)} /></label>
         <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save limit"}</button>
         <button type="button" disabled={saving} onClick={() => setEditing("")}>Cancel</button>
         {limitError && <p role="alert">{limitError}</p>}
       </form>}
-      <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
-      <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
-      <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd><DatabaseSize db={db} /></dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
-      <dt style={{ whiteSpace: "nowrap" }}>Last check</dt><dd>{db.lastCheck ? <time dateTime={db.lastCheck}>{time(db.lastCheck)}</time> : "—"}</dd></dl>
-      {db.project && <a href={"https://supabase.com/dashboard/project/" + encodeURIComponent(db.project)} target="_blank" rel="noreferrer">Open Supabase project ↗</a>}
+        </div>
+      </div>
     </article>)}</div></>}
   </div></main>;
 }
