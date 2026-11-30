@@ -8,13 +8,15 @@ async function read(url, headers, options = {}) {
 
 export async function databaseOverview(primary, headers) {
   const settings = await (await read(primary + "/rest/v1/product_databases?select=database_id,accepts_new,capacity_available,product_limit,reserved_slots", headers)).json();
+  const contacts = await (await read(primary + "/rest/v1/admin_database_contacts?select=database_id,email", headers)).json();
+  const emails = new Map(contacts.map(contact => [contact.database_id, contact.email]));
   settings.sort((a, b) => Number(a.database_id.slice(2)) - Number(b.database_id.slice(2)));
   const databases = await Promise.all(settings.map(async row => {
     const owner = row.database_id;
     const count = await read(primary + "/rest/v1/product_database_directory?select=database_id&database_id=eq." + encodeURIComponent(owner), { ...headers, Prefer: "count=exact", Range: "0-0" });
     const total = count.headers.get("content-range")?.split("/")[1];
     if (!total || !/^\d+$/.test(total)) throw new Error("Missing product count");
-    const email = process.env[`SUPABASE_${owner.toUpperCase()}_EMAIL`]?.trim() || null;
+    const email = emails.get(owner) || process.env[`SUPABASE_${owner.toUpperCase()}_EMAIL`]?.trim() || null;
     const result = { ...row, email, assigned: Number(total), status: "Unconfigured", project: null, lastCheck: null, sizeBytes: null, variationCount: null };
     let config;
     try { config = databaseConfig(process.env, owner); } catch { return result; }
