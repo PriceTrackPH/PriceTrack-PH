@@ -21,7 +21,7 @@
 .db-overview .db-refresh {
   margin-inline-start: auto; display: inline-flex; align-items: center; justify-content: center;
   gap: .45rem; min-height: 42px; padding: .55rem 1rem; border: 0; border-radius: 9px;
-  background: #27205f; color: white; font: inherit; font-weight: 700; cursor: pointer;
+  background: #1B1844; color: white; font: inherit; font-weight: 700; cursor: pointer;
 }
 .db-refresh span { font-size: 1.25em; }
 .db-overview .db-refresh:hover { background: #383078; }
@@ -57,8 +57,8 @@
 .db-storage-meter progress::-webkit-progress-bar { background: var(--db-track); }
 .db-storage-meter progress::-webkit-progress-value { background: var(--db-accent); border-radius: 1rem; }
 .db-storage-meter progress::-moz-progress-bar { background: var(--db-accent); border-radius: 1rem; }
-.db-overview .db-summary .db-refresh { background: #7839b2; grid-column: 3; grid-row: 1; align-self: start; }
-.db-overview .db-summary .db-refresh:hover { background: #653099; }
+.db-overview .db-summary .db-refresh { background: #1B1844; grid-column: 3; grid-row: 1; align-self: start; }
+.db-overview .db-summary .db-refresh:hover { background: #29255A; }
 @media (max-width: 680px) {
   .db-summary { grid-template-columns: 1fr 1fr; }
   .db-summary .db-refresh { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
