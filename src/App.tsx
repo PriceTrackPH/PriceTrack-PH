@@ -1403,6 +1403,7 @@ function App() {
     const collectorVisible = pathname === "/admin/collector";
     const fallback = <main className="health-page"><div className="health-shell">Loading admin page…</div></main>;
     return <>
+      {pathname === "/database" && <style>{".extension-section, .trust-section { display: none; }"}</style>}
       <div hidden={!collectorVisible}>
         <Suspense fallback={fallback}>
           {collectorVisited ? <AdminCollector visible={collectorVisible} /> : null}
