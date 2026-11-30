@@ -33,6 +33,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/database", "destination": "/" },
+    { "source": "/database/", "destination": "/" },
     {
       "source": "/mobile-extensions",
       "destination": "/"

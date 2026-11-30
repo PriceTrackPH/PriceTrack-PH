@@ -53,6 +53,11 @@ export default async function handler(req, res) {
 
   try {
     const headers = adminHeaders(secret);
+    if (req.query.database === "1") {
+      const { databaseOverview } = await import("../server/database-overview.js");
+      const overview = await databaseOverview(supabaseUrl, headers);
+      return res.status(200).setHeader("Cache-Control", "private, no-store").json(overview);
+    }
     const offset = Math.max(0, Number.parseInt(String(req.query.offset || "0"), 10) || 0);
     const limit = 200;
     const since = new Date(Date.now() - 30 * 864e5).toISOString();

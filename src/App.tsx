@@ -24,6 +24,7 @@ const Articles = lazy(() => import("./Articles"));
 const FirefoxExtension = lazy(() => import("./FirefoxExtension"));
 const CommunityCollectorPage = lazy(() => import("./CommunityCollectorPage"));
 const Watchlist = lazy(() => import("./Watchlist"));
+const DatabaseOverview = lazy(() => import("./DatabaseOverview"));
 const AdminHealth = lazy(() => import("./AdminHealth"));
 const AdminCollector = lazy(() => import("./AdminCollector"));
 const AdminStoreScanner = lazy(() => import("./AdminStoreScanner"));
@@ -1319,7 +1320,7 @@ function ReportApp() {
 }
 
 const adminPaths = new Set([
-  "/admin", "/admin/health", "/admin/affiliate", "/admin/settings",
+  "/database", "/admin", "/admin/health", "/admin/affiliate", "/admin/settings",
   "/admin/ads", "/admin/collector", "/admin/store-scanner", "/admin/articles",
 ]);
 const normalizedPath = () => window.location.pathname.replace(/\/$/, "") || "/";
@@ -1376,6 +1377,7 @@ function App() {
         ["Affiliate", "/admin/affiliate"],
         ["Collector", "/admin/collector"],
         ["Store Scanner", "/admin/store-scanner"],
+        ["Database", "/database"],
         ["Settings", "/admin/settings"],
       ].map(([title, href]) => {
         const link = document.createElement("a");
@@ -1407,7 +1409,7 @@ function App() {
         </Suspense>
       </div>
       <Suspense fallback={fallback}>
-        {pathname === "/admin/articles" ? <AdminArticles /> : pathname === "/admin/store-scanner" ? <AdminStoreScanner /> :
+        {pathname === "/database" ? <DatabaseOverview /> : pathname === "/admin/articles" ? <AdminArticles /> : pathname === "/admin/store-scanner" ? <AdminStoreScanner /> :
           !collectorVisible ? <AdminHealth view={pathname === "/admin" ? "login" : pathname === "/admin/affiliate" ? "affiliate" : pathname === "/admin/settings" || pathname === "/admin/ads" ? "settings" : "health"} /> : null}
       </Suspense>
     </>;
