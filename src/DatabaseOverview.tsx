@@ -48,6 +48,27 @@ export default function DatabaseOverview() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [login, setLogin] = useState(false);
+  const [editing, setEditing] = useState("");
+  const [limitInput, setLimitInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [limitError, setLimitError] = useState("");
+  async function saveLimit() {
+    setSaving(true);
+    setLimitError("");
+    try {
+      const token = sessionStorage.getItem("pricetrack-admin-health-token");
+      const response = await fetch("/api/admin-health?database=1", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ databaseId: editing, limit: Number(limitInput) })
+      });
+      if (response.status === 401) { setSnapshot(null); setLogin(true); return; }
+      if (!response.ok) throw Error();
+      setEditing("");
+      await refresh();
+    } catch { setLimitError("Could not save the product limit. Try again."); }
+    finally { setSaving(false); }
+  }
   async function refresh() {
     setLoading(true);
     setError("");
@@ -93,6 +114,19 @@ export default function DatabaseOverview() {
           ? <>Showing counts from <time dateTime={db.statsFetchedAt}>{time(db.statsFetchedAt)}</time>.</>
           : "Only available stats are shown."}
       </p>}
+      <button type="button" aria-label={"Settings for " + databaseName(db.database_id)} aria-expanded={editing === db.database_id}
+        disabled={saving || !db.project} onClick={() => {
+          setEditing(editing === db.database_id ? "" : db.database_id);
+          setLimitInput(String(db.product_limit));
+          setLimitError("");
+        }}>⚙ Settings</button>
+      {editing === db.database_id && <form onSubmit={event => { event.preventDefault(); void saveLimit(); }}>
+        <label>Product limit <input type="number" min={1} max={15000} step={1} required autoFocus disabled={saving}
+          value={limitInput} onChange={event => setLimitInput(event.target.value)} /></label>
+        <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save limit"}</button>
+        <button type="button" disabled={saving} onClick={() => setEditing("")}>Cancel</button>
+        {limitError && <p role="alert">{limitError}</p>}
+      </form>}
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
       <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd><DatabaseSize db={db} /></dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
