@@ -41,7 +41,8 @@ export default async function handler(req, res) {
   }
   if (req.query?.backup === "1") return backupHandler(req, res);
   if (req.query.push) return priorityPushHandler(req, res);
-  if (req.method !== "GET") return send(res, 405, { error: "Method not allowed" });
+  const savingLimit = req.method === "POST" && req.query.database === "1";
+  if (req.method !== "GET" && !savingLimit) return send(res, 405, { error: "Method not allowed" });
 
   const expectedToken = process.env.ADMIN_HEALTH_TOKEN || "";
   const suppliedToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -53,6 +54,21 @@ export default async function handler(req, res) {
 
   try {
     const headers = adminHeaders(secret);
+    if (savingLimit) {
+      const { databaseId, limit } = req.body || {};
+      if (typeof databaseId !== "string" || !/^db[1-9]\d{0,2}$/.test(databaseId) ||
+          !Number.isInteger(limit) || limit < 1 || limit > 15000) {
+        return send(res, 400, { error: "Choose a whole number from 1 to 15,000." });
+      }
+      const { databaseConfig } = await import("../server/product-owner.js");
+      databaseConfig(process.env, databaseId);
+      const saved = await fetch(supabaseUrl + "/rest/v1/rpc/admin_set_product_limit", {
+        method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_database_id: databaseId, p_limit: limit })
+      });
+      if (!saved.ok) throw Error("Product limit update failed");
+      return send(res, 200, { saved: true });
+    }
     if (req.query.database === "1") {
       const { databaseOverview } = await import("../server/database-overview.js");
       const overview = await databaseOverview(supabaseUrl, headers);
