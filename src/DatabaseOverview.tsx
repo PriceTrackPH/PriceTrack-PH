@@ -33,13 +33,13 @@ export default function DatabaseOverview() {
   return <main className="health-page"><div className="health-shell db-overview">
     <div className="health-heading"><div><span className="health-kicker">PRIVATE ADMIN</span><h1>Supabase databases</h1>
     {snapshot && <p>Updated {time(snapshot.checkedAt)} PH time</p>}</div>
-    {!login && <button onClick={refresh} disabled={loading}>{loading ? "Loading…" : "Refresh"}</button>}</div>
+    </div>
     {login && <p><a href="/admin">Sign in to the admin dashboard</a> to view database information.</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <div role="alert">{error} {!snapshot && <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button>}</div>}
     {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.databases.reduce((n, row) => n + row.assigned, 0))}</strong></div>
-    <div>New product routing<strong>{eligible.map(row => row.database_id.toUpperCase()).join(" → ") || "Closed"}</strong></div></section>
+    <div>New product routing<strong>{eligible.map(row => row.database_id.toUpperCase()).join(" → ") || "Closed"}</strong></div><button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
     <div className="db-grid">{snapshot.databases.map(db => <article className="db-card" key={db.database_id}>
-      <header><h2>{db.database_id.toUpperCase()}</h2><span>{db.status}</span></header>
+      <header><h2>{db.database_id.toUpperCase()}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
       <dl><dt>Slots remaining</dt><dd>{number(available(db))}</dd><dt>Reserved slots</dt><dd>{number(db.reserved_slots)}</dd>
