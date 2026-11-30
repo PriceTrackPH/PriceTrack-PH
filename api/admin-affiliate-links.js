@@ -1,3 +1,4 @@
+import { databaseConfig } from "../server/product-owner.js";
 import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { SHOPEE_BATCH_TEMPLATE_BASE64 } from "./shopee-batch-template.js";
@@ -83,25 +84,39 @@ function canonicalUrl(product) {
   return `https://shopee.ph/product/${product.external_shop_id}/${product.external_product_id}`;
 }
 
-async function loadShopeeProducts(supabaseUrl, headers) {
+async function readCatalogRows(url, headers, table, select, order) {
   const rows = [];
-  const pageSize = 1000;
-  for (let offset = 0; ; offset += pageSize) {
-    const params = new URLSearchParams({
-      select: "external_shop_id,external_product_id,metadata",
-      platform: "eq.shopee",
-      order: "id.asc",
-      limit: String(pageSize),
-      offset: String(offset),
-    });
-    const response = await fetch(`${supabaseUrl}/rest/v1/products?${params}`, { headers });
-    if (!response.ok) throw new Error(`products_${response.status}`);
+  let last = null;
+  for (;;) {
+    const params = new URLSearchParams({ select, platform: "eq.shopee", order: order + ".asc", limit: "1000" });
+    if (last !== null) params.set(order, "gt." + last);
+    const response = await fetch(url + "/rest/v1/" + table + "?" + params, { headers });
+    if (!response.ok) throw Error("Unable to read " + table);
     const page = await response.json();
-    if (!Array.isArray(page)) throw new Error("products_invalid_response");
+    if (!Array.isArray(page)) throw Error("Invalid catalog response");
     rows.push(...page);
-    if (page.length < pageSize) break;
+    if (page.length < 1000) return rows;
+    last = page[page.length - 1][order];
   }
-  return rows;
+}
+
+function identity(shop, item) { return shop + "." + item; }
+
+async function loadOwners(url, headers) {
+  const rows = await readCatalogRows(url, headers, "product_database_directory",
+    "internal_product_id,external_shop_id,external_product_id,database_id,migration_in_progress", "internal_product_id");
+  return new Map(rows.map(row => [identity(row.external_shop_id, row.external_product_id), row]));
+}
+
+async function loadShopeeProducts(owners) {
+  const databases = new Set(Array.from(owners.values(), row => row.database_id));
+  const pages = await Promise.all(Array.from(databases, async owner => {
+    const config = databaseConfig(process.env, owner);
+    const rows = await readCatalogRows(config.url, adminHeaders(config.secret), "products",
+      "id,external_shop_id,external_product_id,metadata", "id");
+    return rows.filter(row => owners.get(identity(row.external_shop_id, row.external_product_id))?.database_id === owner);
+  }));
+  return pages.flat();
 }
 
 function xmlEscape(value) {
@@ -334,7 +349,7 @@ export default async function handler(req, res) {
   try {
     const headers = adminHeaders(secret);
     if (req.method === "GET") {
-      const products = await loadShopeeProducts(supabaseUrl, headers);
+      const products = await loadShopeeProducts(await loadOwners(supabaseUrl, headers));
       const missing = products.filter((product) => !affiliateUrl(product.metadata));
       if (String(req.query?.action || "") === "export") {
         const exportBatch = missing.slice(0, MAX_EXPORT_ROWS);
@@ -368,14 +383,29 @@ export default async function handler(req, res) {
     const parsed = importEntries(csvText);
     if (!parsed.entries.length) return send(res, 400, { error: "No valid converted Shopee links were found.", failed: parsed.failed, invalid: parsed.invalid });
 
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/import_product_affiliate_links`, {
-      method: "POST",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ entries: parsed.entries }),
-    });
-    if (!response.ok) throw new Error(`import_${response.status}`);
-    const result = await response.json();
-    const totals = Array.isArray(result) ? result[0] : result;
+    const owners = await loadOwners(supabaseUrl, headers);
+    const groups = new Map();
+    const totals = { updated_count: 0, skipped_existing_count: 0, not_found_count: 0 };
+    for (const entry of parsed.entries) {
+      const owner = owners.get(identity(entry.shop_id, entry.product_id));
+      if (!owner) { totals.not_found_count++; continue; }
+      if (owner.migration_in_progress) throw Error("Product migration in progress");
+      if (!groups.has(owner.database_id)) groups.set(owner.database_id, []);
+      groups.get(owner.database_id).push(entry);
+    }
+    for (const [owner, entries] of groups) {
+      const config = databaseConfig(process.env, owner);
+      for (let start = 0; start < entries.length; start += 500) {
+        const response = await fetch(config.url + "/rest/v1/rpc/import_product_affiliate_links", {
+          method: "POST", headers: adminHeaders(config.secret, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ entries: entries.slice(start, start + 500) })
+        });
+        if (!response.ok) throw Error("Import failed on " + owner);
+        const result = await response.json();
+        const counts = Array.isArray(result) ? result[0] : result;
+        for (const key of Object.keys(totals)) totals[key] += Number(counts[key]);
+      }
+    }
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     const originalFilename = safeArchiveFilename(req.body?.fileName, `Shopee-Custom-Link-Result-${timestamp}.csv`);
     const filename = originalFilename.toLowerCase().endsWith(".csv") ? originalFilename : `${originalFilename}.csv`;
