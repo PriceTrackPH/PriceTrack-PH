@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="November 2026. 25,172 products, 125,762 variations. Tracker storage 42.2%.">
+<rect width="1200" height="630" fill="#15221f"/>
+<g font-family="Arial, sans-serif">
+<text x="64" y="93" font-size="42" font-weight="700" fill="#f5f6ef">PriceTrack <tspan fill="#00f8b9">PH</tspan></text>
+<text x="1136" y="91" text-anchor="end" font-size="34" fill="#c2d5cb">November 2026</text>
+<path d="M64 143H1136" stroke="#365049" stroke-width="3"/>
+<g font-size="106" font-weight="700" fill="#f5f6ef"><text x="64" y="305">25,172</text><text x="604" y="305">125,762</text></g>
+<g font-size="43" fill="#c2d5cb"><text x="68" y="369">Products</text><text x="608" y="369">Variations</text></g>
+<text x="64" y="494" font-size="38" fill="#f5f6ef">Tracker storage</text><text x="1136" y="494" text-anchor="end" font-size="43" font-weight="700" fill="#00f8b9">42.2%</text>
+<rect x="64" y="529" width="1072" height="22" rx="11" fill="#354b44"/><rect x="64" y="529" width="452.4" height="22" rx="11" fill="#00f8b9"/>
+</g></svg>
