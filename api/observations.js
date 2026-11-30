@@ -56,8 +56,8 @@ export default async function handler(req, res) {
     try {
       const result = await recordOwnedProduct(process.env, req.body, req.headers || {}, routedFetch, internalAuthorized);
       return res.status(result.status).json(result.body);
-    } catch {
-      await recordRoutingFailure(process.env,req.body,destination.owner,503,routedFetch);
+    } catch (error) {
+      await recordRoutingFailure(process.env,req.body,destination.owner,503,routedFetch,error?.routingContext);
       return res.status(503).json({error:"Unable to confirm recording in the assigned database. Please retry later."});
     }
   }
