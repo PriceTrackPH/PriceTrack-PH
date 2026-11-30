@@ -26,6 +26,20 @@ function DatabaseSize({ db }: { db: Database }) {
   return <span title={explanation} tabIndex={0} aria-label={explanation} style={{ cursor: "help" }}>{number(Math.round(total / 1_000_000))} MB</span>;
 }
 
+function TotalStorage({ databases }: { databases: Database[] }) {
+  const projects = databases.filter(db => db.project);
+  const capacityBytes = projects.length * 500_000_000;
+  const complete = projects.length > 0 && projects.every(db => db.sizeBytes != null && db.status === "Connected");
+  const usedBytes = projects.reduce((sum, db) => sum + (db.sizeBytes ?? 0), 0);
+  return <section className="db-card" style={{ marginBottom: "1rem" }} aria-label="Total storage">
+    <header><span>Total storage</span><strong>{complete ? (100 * usedBytes / capacityBytes).toFixed(1) + "%" : "Unavailable"}</strong></header>
+    {complete && <>
+      <progress value={Math.min(usedBytes, capacityBytes)} max={capacityBytes} aria-label="Total storage used" />
+      <small>{number(Math.round(usedBytes / 1_000_000))} MB / {number(capacityBytes / 1_000_000)} MB</small>
+    </>}
+  </section>;
+}
+
 export default function DatabaseOverview() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -68,6 +82,7 @@ export default function DatabaseOverview() {
     {error && <div role="alert">{error} {!snapshot && <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button>}</div>}
     {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.totalAssigned ?? 0)}</strong></div>
     <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
+    <TotalStorage databases={snapshot.databases} />
     <div className="db-grid">{snapshot.databases.map(db => <article className="db-card" key={db.database_id}>
       <header><h2>{databaseName(db.database_id)}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
       {db.project && (error || db.status === "Refresh incomplete") && <p role="status">
