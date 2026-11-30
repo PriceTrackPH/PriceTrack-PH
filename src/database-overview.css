@@ -38,3 +38,6 @@
 .db-card dl { border-top:1px solid var(--db-border); padding-top:1rem; font-variant-numeric:tabular-nums; }
 .db-card a { display:inline-block; padding:.4rem 0; color:var(--db-accent); text-underline-offset:.2em; font-weight:600; }
 @media(max-width:540px){ .db-summary {gap:1rem;align-items:flex-start;} .db-overview .db-summary .db-refresh{margin-left:0;} }
+
+.db-overview time { white-space: nowrap; }
+.db-card dl { grid-template-columns: minmax(0, 1fr) max-content; }

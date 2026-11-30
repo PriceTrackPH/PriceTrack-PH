@@ -14,7 +14,7 @@ export async function databaseOverview(primary, headers) {
     const count = await read(primary + "/rest/v1/product_database_directory?select=database_id&database_id=eq." + encodeURIComponent(owner), { ...headers, Prefer: "count=exact", Range: "0-0" });
     const total = count.headers.get("content-range")?.split("/")[1];
     if (!total || !/^\d+$/.test(total)) throw new Error("Missing product count");
-    const result = { ...row, assigned: Number(total), status: "Unconfigured", project: null, lastCheck: null, sizeBytes: null };
+    const result = { ...row, assigned: Number(total), status: "Unconfigured", project: null, lastCheck: null, sizeBytes: null, variationCount: null };
     let config;
     try { config = databaseConfig(process.env, owner); } catch { return result; }
     result.project = new URL(config.url).hostname.split(".")[0];
@@ -28,6 +28,12 @@ export async function databaseOverview(primary, headers) {
       const bytes = await response.json();
       if (Number.isSafeInteger(bytes) && bytes >= 0) result.sizeBytes = bytes;
     } catch { /* Keep other metrics available if the size query fails. */ }
+    try {
+      const response = await read(config.url + "/rest/v1/product_variations?select=id&limit=1",
+        { ...serviceHeaders(config.secret), Prefer: "count=exact" }, { method: "HEAD" });
+      const total = response.headers.get("content-range")?.split("/")[1];
+      if (total && /^\d+$/.test(total)) result.variationCount = Number(total);
+    } catch { /* Other metrics remain available when counting fails. */ }
     return result;
   }));
   return { databases, checkedAt: new Date().toISOString() };
