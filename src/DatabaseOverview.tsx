@@ -31,13 +31,14 @@ function TotalStorage({ databases }: { databases: Database[] }) {
   const capacityBytes = projects.length * 500_000_000;
   const complete = projects.length > 0 && projects.every(db => db.sizeBytes != null && db.status === "Connected");
   const usedBytes = projects.reduce((sum, db) => sum + (db.sizeBytes ?? 0), 0);
-  return <section className="db-card" style={{ marginBottom: "1rem" }} aria-label="Total storage">
-    <header><span>Total storage</span><strong>{complete ? (100 * usedBytes / capacityBytes).toFixed(1) + "%" : "Unavailable"}</strong></header>
-    {complete && <>
-      <progress value={Math.min(usedBytes, capacityBytes)} max={capacityBytes} aria-label="Total storage used" />
-      <small>{number(Math.round(usedBytes / 1_000_000))} MB / {number(capacityBytes / 1_000_000)} MB</small>
-    </>}
-  </section>;
+  return <div className="db-summary-storage">
+    <span>Total storage</span>
+    <div className="db-storage-values">
+      <strong>{complete ? (100 * usedBytes / capacityBytes).toFixed(1) + "%" : "Unavailable"}</strong>
+      {complete && <small>{number(Math.round(usedBytes / 1_000_000))} MB / {number(capacityBytes / 1_000_000)} MB</small>}
+    </div>
+    {complete && <progress value={Math.min(usedBytes, capacityBytes)} max={capacityBytes} aria-label="Total storage used" />}
+  </div>;
 }
 
 export default function DatabaseOverview() {
@@ -80,9 +81,9 @@ export default function DatabaseOverview() {
     </div>
     {login && <p><a href="/admin">Sign in to the admin dashboard</a> to view database information.</p>}
     {error && <div role="alert">{error} {!snapshot && <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button>}</div>}
-    {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.totalAssigned ?? 0)}</strong></div>
-    <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
+    {snapshot && <><section className="db-summary"><div>Total assigned products<strong className="db-product-count">{number(snapshot.totalAssigned ?? 0)}</strong></div>
     <TotalStorage databases={snapshot.databases} />
+    <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
     <div className="db-grid">{snapshot.databases.map(db => <article className="db-card" key={db.database_id}>
       <header><h2>{databaseName(db.database_id)}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
       {db.project && (error || db.status === "Refresh incomplete") && <p role="status">
