@@ -4,13 +4,22 @@ import "./database-overview.css";
 type Database = {
   statsFetchedAt?: string;
   database_id: string; email?: string | null; assigned: number; product_limit: number; reserved_slots: number;
-  accepts_new: boolean; capacity_available: boolean; status: string; project: string | null; lastCheck: string | null; sizeBytes: number | null; variationCount: number | null;
+  accepts_new: boolean; capacity_available: boolean; status: string; project: string | null; lastCheck: string | null; mainSizeBytes: number | null; sizeBytes: number | null; variationCount: number | null;
 };
 type Snapshot = { totalAssigned?: number; databases: Database[]; checkedAt: string };
 const number = (value: number) => value.toLocaleString("en-PH");
 const databaseName = (id: string) => "Database #" + id.slice(2);
 const time = (value: string) => new Date(value).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
 const available = (db: Database) => Math.max(0, db.product_limit - db.reserved_slots - db.assigned);
+
+function DatabaseSize({ db }: { db: Database }) {
+  const total = db.sizeBytes;
+  const main = db.mainSizeBytes;
+  if (total == null || main == null) return <>—</>;
+  const mb = (bytes: number) => (bytes / 1_000_000).toFixed(1);
+  const explanation = `Main database: ${mb(main)} MB + other PostgreSQL databases: ${mb(total - main)} MB. Combined: ${mb(total)} MB, rounded to the nearest MB. This is the live database space used in this project.`;
+  return <abbr title={explanation} tabIndex={0} aria-label={explanation} style={{ cursor: "help" }}>{number(Math.round(total / 1_000_000))} MB</abbr>;
+}
 
 export default function DatabaseOverview() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -63,7 +72,7 @@ export default function DatabaseOverview() {
       </p>}
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
-      <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
+      <dl><dt>Email</dt><dd style={{ overflowWrap: "anywhere" }}>{db.email || '—'}</dd><dt>Database size</dt><dd><DatabaseSize db={db} /></dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
       <dt style={{ whiteSpace: "nowrap" }}>Last check</dt><dd>{db.lastCheck ? <time dateTime={db.lastCheck}>{time(db.lastCheck)}</time> : "—"}</dd></dl>
       {db.project && <a href={"https://supabase.com/dashboard/project/" + encodeURIComponent(db.project)} target="_blank" rel="noreferrer">Open Supabase project ↗</a>}
     </article>)}</div></>}
