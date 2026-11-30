@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import "./database-overview.css";
 
 type Database = {
+  statsFetchedAt?: string;
   database_id: string; assigned: number; product_limit: number; reserved_slots: number;
   accepts_new: boolean; capacity_available: boolean; status: string; project: string | null; lastCheck: string | null; sizeBytes: number | null; variationCount: number | null;
 };
-type Snapshot = { databases: Database[]; checkedAt: string };
+type Snapshot = { totalAssigned?: number; databases: Database[]; checkedAt: string };
 const number = (value: number) => value.toLocaleString("en-PH");
 const databaseName = (id: string) => "Database #" + id.slice(2);
 const time = (value: string) => new Date(value).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
@@ -21,11 +22,26 @@ export default function DatabaseOverview() {
     setError("");
     try {
       const token = sessionStorage.getItem("pricetrack-admin-health-token");
-      if (!token) { setLogin(true); return; }
+      if (!token) { setSnapshot(null); setLogin(true); return; }
       const res = await fetch("/api/admin-health?database=1", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
       if (res.status === 401) { setSnapshot(null); setLogin(true); return; }
       if (!res.ok) throw Error("Unable to load database information.");
-      setSnapshot(await res.json());
+      const incoming: Snapshot = await res.json();
+      setLogin(false);
+      setSnapshot(previous => ({
+        ...incoming,
+        totalAssigned: incoming.databases.reduce((sum, db) => sum + db.assigned, 0),
+        databases: incoming.databases.map(db => {
+          if (!db.project) return db;
+          if (db.status === "Connected" && db.sizeBytes != null && db.variationCount != null) {
+            return { ...db, statsFetchedAt: incoming.checkedAt };
+          }
+          const cached = previous?.databases.find(row =>
+            row.database_id === db.database_id && row.project === db.project && row.statsFetchedAt
+          );
+          return { ...(cached ?? db), status: "Refresh incomplete" };
+        })
+      }));
     } catch { setError("Unable to load database information. Please refresh."); }
     finally { setLoading(false); }
   }
@@ -36,10 +52,15 @@ export default function DatabaseOverview() {
     </div>
     {login && <p><a href="/admin">Sign in to the admin dashboard</a> to view database information.</p>}
     {error && <div role="alert">{error} {!snapshot && <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button>}</div>}
-    {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.databases.reduce((n, row) => n + row.assigned, 0))}</strong></div>
+    {snapshot && <><section className="db-summary"><div>Total assigned products<strong>{number(snapshot.totalAssigned ?? 0)}</strong></div>
     <button type="button" className="db-refresh" onClick={refresh} disabled={loading}><span aria-hidden="true">↻</span> {loading ? "Refreshing…" : "Refresh"}</button></section>
     <div className="db-grid">{snapshot.databases.map(db => <article className="db-card" key={db.database_id}>
       <header><h2>{databaseName(db.database_id)}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
+      {db.project && (error || db.status === "Refresh incomplete") && <p role="status">
+        {error ? "Refresh failed." : "Some stats could not be refreshed."} {db.statsFetchedAt
+          ? <>Showing counts from <time dateTime={db.statsFetchedAt}>{time(db.statsFetchedAt)}</time>.</>
+          : "Only available stats are shown."}
+      </p>}
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
       <dl><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
