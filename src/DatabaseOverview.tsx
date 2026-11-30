@@ -43,8 +43,7 @@ export default function DatabaseOverview() {
       <header><h2>{databaseName(db.database_id)}</h2><span className="db-status" data-connected={db.status === "Connected"}>{db.status}</span></header>
       <p><strong>{number(db.assigned)}</strong> / {number(db.product_limit)} products</p>
       <progress value={db.assigned} max={db.product_limit} aria-label={db.database_id + " capacity used"} />
-      <dl><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd><dt>Reserved slots</dt><dd>{number(db.reserved_slots)}</dd>
-      <dt>New assignments</dt><dd>{eligible[0] === db ? "First in line" : eligible.includes(db) ? "Rollover" : "Closed"}</dd>
+      <dl><dt>Database size</dt><dd>{db.sizeBytes == null ? '—' : (db.sizeBytes / 1048576).toLocaleString('en-PH', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' MiB'}</dd><dt>Total variations</dt><dd>{db.variationCount == null ? '—' : number(db.variationCount)}</dd><dt>Slots remaining</dt><dd>{number(available(db))}</dd>
       <dt style={{ whiteSpace: "nowrap" }}>Last check</dt><dd>{db.lastCheck ? <time dateTime={db.lastCheck}>{time(db.lastCheck)}</time> : "—"}</dd></dl>
       {db.project && <a href={"https://supabase.com/dashboard/project/" + encodeURIComponent(db.project)} target="_blank" rel="noreferrer">Open Supabase project ↗</a>}
     </article>)}</div></>}
