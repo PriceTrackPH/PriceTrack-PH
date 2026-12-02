@@ -474,7 +474,7 @@ export default function AdminArticles() {
               >
                 <strong>{a.title}</strong>
                 <span>
-                  {a.published_at ? "Published" : "Draft"}
+                  {a.published_at ? `Published · ${a.views ?? 0} views` : "Draft"}
                   {a.updated_at &&
                     ` · Updated ${new Date(a.updated_at).toLocaleDateString("en-PH")}`}
                 </span>

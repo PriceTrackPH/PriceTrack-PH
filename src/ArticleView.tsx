@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import DOMPurify from "dompurify";
 export type Article = {
+  views?: number;
   id?: string;
   title: string;
   slug: string;

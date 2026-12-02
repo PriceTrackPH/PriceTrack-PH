@@ -1,6 +1,30 @@
 import { useEffect, useState } from "react";
 import ArticleView, { type Article } from "./ArticleView";
 import "./articles.css";
+function ArticleLikes({ slug }: { slug: string }) {
+  const [stats, setStats] = useState<{ likes: number; liked: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  async function record(liked: boolean | null, signal?: AbortSignal) {
+    const key = "ptph-article-browser";
+    const browser = localStorage.getItem(key) || crypto.randomUUID();
+    localStorage.setItem(key, browser);
+    const response = await fetch("/api/articles", { method: "POST", signal,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, browser, liked }) });
+    if (!response.ok) throw new Error("Article interaction failed");
+    setStats(await response.json());
+    setError(false);
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    record(null, controller.signal).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [slug]);
+  return <div><button type="button" aria-pressed={stats?.liked ?? false} disabled={busy || (!stats && !error)}
+    onClick={async () => { setBusy(true); try { await record(stats ? !stats.liked : null); } catch { setError(true); } finally { setBusy(false); } }}>
+    {error && !stats ? "Retry loading likes" : `${stats?.liked ? "♥ Liked" : "♡ Like"}${stats ? " · " + stats.likes : ""}`}</button>
+    {error && <small role="status"> Likes unavailable. Try again.</small>}</div>;
+}
 export default function Articles({ slug }: { slug?: string }) {
   const [articles, setArticles] = useState<Article[]>([]),
     [loading, setLoading] = useState(true),
@@ -45,7 +69,7 @@ export default function Articles({ slug }: { slug?: string }) {
       ) : error ? (
         <p role="alert">{error}</p>
       ) : slug ? (
-        articles[0] && <ArticleView article={articles[0]} />
+        articles[0] && <><ArticleView article={articles[0]} /><ArticleLikes key={slug} slug={slug} /></>
       ) : (
         <>
           <div className="articles-list">

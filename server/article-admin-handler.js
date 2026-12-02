@@ -17,15 +17,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   try {
     if (req.method === "GET") {
-      const [articles, published] = await Promise.all([
+      const [articles, published, totals] = await Promise.all([
         articleRequest("articles?select=*&order=updated_at.desc&limit=100"),
         articleRequest("published_articles?select=id,slug,published_at"),
+        articleRequest("article_view_totals?select=article_id,views"),
       ]);
       return res
         .status(200)
         .json({
           articles: articles.map((a) => ({
             ...a,
+            views: totals.find(row => row.article_id === a.id)?.views ?? 0,
             published_at:
               published.find((p) => p.id === a.id)?.published_at || null,
             published_slug: published.find((p) => p.id === a.id)?.slug || null,
