@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import DOMPurify from "dompurify";
 export type Article = {
   views?: number;
@@ -13,7 +13,7 @@ export type Article = {
   published_at?: string | null;
   updated_at?: string;
 };
-export default function ArticleView({ article }: { article: Article }) {
+export default function ArticleView({ article, children }: { article: Article; children?: ReactNode }) {
   const html = useMemo(
     () =>
       DOMPurify.sanitize(article.content, {
@@ -43,6 +43,7 @@ export default function ArticleView({ article }: { article: Article }) {
         className="article-content"
         dangerouslySetInnerHTML={{ __html: html }}
       />
+      {children}
     </article>
   );
 }
