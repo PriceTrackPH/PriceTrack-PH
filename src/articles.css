@@ -791,3 +791,15 @@ html[data-theme="dark"] .public-articles-page .article-date{color:#aeb6b2}
 
 .articles-admin .article-editor-actions > .article-delete{border-color:#c45b70;color:#a32640}
 html[data-theme="dark"] .articles-admin .article-editor-actions > .article-delete{color:#ffadb9}
+
+.public-articles-page .article-reactions { margin-top: 1rem; }
+.public-articles-page .article-reactions button {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 44px;
+  padding: 0 .5rem; border: 0; border-radius: .4rem; box-shadow: none;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.article-reactions button > span:first-child { font-size: 1.35em; }
+.public-articles-page .article-reactions button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.public-articles-page .article-reactions button:focus-visible { outline: 2px solid currentColor; }
+.public-articles-page .article-reactions button[aria-pressed="true"] { color: #00765a; }
+html[data-theme="dark"] .public-articles-page .article-reactions button[aria-pressed="true"] { color: #00f8b9; }
