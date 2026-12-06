@@ -63,33 +63,52 @@ export default async function handler(req, res) {
       affiliateLinkEnabled: "affiliate_link_enabled",
     };
 
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+    const dayPrefix = "vacation_day_";
+
     if (req.method === "PATCH") {
       const expectedToken = process.env.ADMIN_HEALTH_TOKEN || "";
       const suppliedToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
       if (!secretsMatch(suppliedToken, expectedToken)) return send(res, 401, { error: "Unauthorized" });
 
+      let key, value;
+      if (Object.hasOwn(req.body || {}, "dayOff")) {
+        const { dayOff, scheduled } = req.body;
+        const parsed = new Date(dayOff + "T00:00:00Z");
+        if (typeof dayOff !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dayOff) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== dayOff || dayOff < today || typeof scheduled !== "boolean") {
+          return send(res, 400, { error: "Choose today or a future date in Philippine time." });
+        }
+        key = dayPrefix + dayOff;
+        value = scheduled;
+      } else {
       const changes = Object.entries(settingKeys).filter(([field]) => Object.prototype.hasOwnProperty.call(req.body || {}, field));
       if (changes.length !== 1 || typeof req.body[changes[0][0]] !== "boolean") {
         return send(res, 400, { error: "Supply one boolean setting" });
       }
-      const [field, key] = changes[0];
+      const [field, settingKey] = changes[0];
+      key = settingKey;
+      value = req.body[field];
+      }
       const updateResponse = await fetch(`${supabaseUrl}/rest/v1/site_settings?on_conflict=key`, {
         method: "POST",
         headers: { ...headers, Prefer: "resolution=merge-duplicates,return=representation" },
-        body: JSON.stringify({ key, boolean_value: req.body[field], updated_at: new Date().toISOString() }),
+        body: JSON.stringify({ key, boolean_value: value, updated_at: new Date().toISOString() }),
       });
       if (!updateResponse.ok) throw new Error(`settings_update_${updateResponse.status}`);
     }
 
-    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=in.(ads_enabled,shopee_link_enabled,affiliate_link_enabled,vacation_mode)&select=key,boolean_value,updated_at`, { headers });
+    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=in.(ads_enabled,shopee_link_enabled,affiliate_link_enabled,vacation_mode,${dayPrefix}${today})&select=key,boolean_value,updated_at`, { headers });
     if (!response.ok) throw new Error(`settings_read_${response.status}`);
     const rows = await response.json();
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
     const requestedEnabled = byKey.ads_enabled?.boolean_value === true;
 
-    let linkClickCounts;
+    let linkClickCounts, daysOff;
     const suppliedToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (secretsMatch(suppliedToken, process.env.ADMIN_HEALTH_TOKEN || "")) {
+      const datesResponse = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=gte.${dayPrefix}${today}&key=lt.vacation_day_z&boolean_value=eq.true&select=key&order=key.asc`, { headers });
+      if (!datesResponse.ok) throw new Error("vacation_dates_read");
+      daysOff = (await datesResponse.json()).map(row => row.key).filter(key => key?.startsWith(dayPrefix)).map(key => key.slice(dayPrefix.length));
       const clicksResponse = await fetch(`${supabaseUrl}/rest/v1/outbound_link_click_counts?select=link_type,click_count`, { headers });
       if (!clicksResponse.ok) throw new Error(`clicks_read_${clicksResponse.status}`);
       const clicks = await clicksResponse.json();
@@ -97,9 +116,9 @@ export default async function handler(req, res) {
     }
 
     return send(res, 200, {
-      ...(linkClickCounts ? { linkClickCounts } : {}),
+      ...(linkClickCounts ? { linkClickCounts, daysOff, manualVacation: byKey.vacation_mode?.boolean_value === true } : {}),
       adsEnabled: requestedEnabled && configured,
-      vacationMode: byKey.vacation_mode?.boolean_value === true,
+      vacationMode: byKey.vacation_mode?.boolean_value === true || byKey[dayPrefix + today]?.boolean_value === true,
       requestedEnabled,
       shopeeLinkEnabled: byKey.shopee_link_enabled?.boolean_value !== false,
       affiliateLinkEnabled: byKey.affiliate_link_enabled?.boolean_value !== false,
