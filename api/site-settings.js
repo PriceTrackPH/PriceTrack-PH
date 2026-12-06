@@ -57,6 +57,9 @@ export default async function handler(req, res) {
     }
 
     const settingKeys = {
+      gcashQrEnabled: "gcash_qr_enabled",
+      mayaQrEnabled: "maya_qr_enabled",
+      bankQrEnabled: "bank_qr_enabled",
       trustSectionEnabled: "trust_section_enabled",
       adsEnabled: "ads_enabled",
       vacationMode: "vacation_mode",
@@ -98,7 +101,7 @@ export default async function handler(req, res) {
       if (!updateResponse.ok) throw new Error(`settings_update_${updateResponse.status}`);
     }
 
-    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=in.(trust_section_enabled,ads_enabled,shopee_link_enabled,affiliate_link_enabled,vacation_mode,${dayPrefix}${today})&select=key,boolean_value,updated_at`, { headers });
+    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=in.(gcash_qr_enabled,maya_qr_enabled,bank_qr_enabled,trust_section_enabled,ads_enabled,shopee_link_enabled,affiliate_link_enabled,vacation_mode,${dayPrefix}${today})&select=key,boolean_value,updated_at`, { headers });
     if (!response.ok) throw new Error(`settings_read_${response.status}`);
     const rows = await response.json();
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
@@ -121,6 +124,9 @@ export default async function handler(req, res) {
       adsEnabled: requestedEnabled && configured,
       vacationMode: byKey.vacation_mode?.boolean_value === true || byKey[dayPrefix + today]?.boolean_value === true,
       requestedEnabled,
+      gcashQrEnabled: byKey.gcash_qr_enabled?.boolean_value !== false,
+      mayaQrEnabled: byKey.maya_qr_enabled?.boolean_value !== false,
+      bankQrEnabled: byKey.bank_qr_enabled?.boolean_value !== false,
       trustSectionEnabled: byKey.trust_section_enabled?.boolean_value !== false,
       shopeeLinkEnabled: byKey.shopee_link_enabled?.boolean_value !== false,
       affiliateLinkEnabled: byKey.affiliate_link_enabled?.boolean_value !== false,
