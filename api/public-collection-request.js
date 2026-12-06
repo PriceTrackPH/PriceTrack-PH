@@ -13,12 +13,12 @@ const limitMessage = "You've reached today's 100-product request limit. You can 
 
 async function vacationNotice(supabaseUrl, secret) {
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=eq.vacation_mode&select=boolean_value&limit=1`, {
+    const response = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=in.(vacation_mode,vacation_day_${manilaDate()})&select=boolean_value`, {
       headers: serviceHeaders(secret), signal: AbortSignal.timeout(2000),
     });
     if (!response.ok) return "";
     const rows = await response.json();
-    return Array.isArray(rows) && rows[0]?.boolean_value === true
+    return Array.isArray(rows) && rows.some(row => row.boolean_value === true)
       ? " We’re currently on vacation, so price updates may take longer than usual." : "";
   } catch { return ""; }
 }
