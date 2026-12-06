@@ -51,6 +51,8 @@ type AdSettings = {
   linkClickCounts?: { shopee: number; affiliate: number };
   adsEnabled: boolean;
   vacationMode: boolean;
+  manualVacation?: boolean;
+  daysOff?: string[];
   requestedEnabled: boolean;
   shopeeLinkEnabled: boolean;
   affiliateLinkEnabled: boolean;
@@ -96,6 +98,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
   const [driveArchiveMessage, setDriveArchiveMessage] = useState("");
   const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
   const [adsBusy, setAdsBusy] = useState(false);
+  const [dayOff, setDayOff] = useState("");
   const [vacationBusy, setVacationBusy] = useState(false);
   const [vacationMessage, setVacationMessage] = useState("");
   const [linkBusy, setLinkBusy] = useState<"shopeeLinkEnabled" | "affiliateLinkEnabled" | null>(null);
@@ -423,19 +426,19 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
     }
   }
 
-  async function updateVacation(enabled: boolean) {
+  async function updateVacation(enabled: boolean, date?: string) {
     setVacationBusy(true);
     setVacationMessage("");
     try {
       const response = await fetch("/api/site-settings", {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ vacationMode: enabled }),
+        body: JSON.stringify(date ? { dayOff: date, scheduled: enabled } : { vacationMode: enabled }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to update vacation mode.");
       setAdSettings(payload as AdSettings);
-      setVacationMessage(`Vacation notice is now ${enabled ? "ON" : "OFF"}.`);
+      setVacationMessage(date ? `${date} ${enabled ? "scheduled" : "removed"}.` : `Manual vacation mode ${enabled ? "enabled" : "disabled"}.`);
     } catch (cause) {
       setVacationMessage(cause instanceof Error ? cause.message : "Unable to update vacation mode.");
     } finally { setVacationBusy(false); }
@@ -590,10 +593,15 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               </div>
               <div className="health-ads-control">
                 <button type="button" disabled={vacationBusy || !adSettings}
-                  aria-pressed={adSettings?.vacationMode === true}
-                  onClick={() => void updateVacation(!adSettings?.vacationMode)}>
-                  {vacationBusy ? "Saving…" : `Vacation ${adSettings?.vacationMode ? "ON" : "OFF"}`}
+                  aria-pressed={adSettings?.manualVacation === true}
+                  onClick={() => void updateVacation(!adSettings?.manualVacation)}>
+                  {vacationBusy ? "Saving…" : `Manual vacation ${adSettings?.manualVacation ? "ON" : "OFF"}`}
                 </button>
+              </div>
+              <div>
+                <label>Day off (Philippine time) <input type="date" value={dayOff} onChange={event => setDayOff(event.target.value)} /></label>
+                <button type="button" disabled={!adSettings || vacationBusy || !dayOff} onClick={() => void updateVacation(true, dayOff)}>Schedule day off</button>
+                {adSettings?.daysOff?.map(date => <p key={date}>{date} <button type="button" disabled={vacationBusy} aria-label={`Remove day off ${date}`} onClick={() => void updateVacation(false, date)}>Remove</button></p>)}
               </div>
               {vacationMessage && <p className="health-ads-message" role="status">{vacationMessage}</p>}
             </section>}
