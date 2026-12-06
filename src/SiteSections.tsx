@@ -54,7 +54,14 @@ const footerModalContent: Record<FooterModalKey, { label: string; title: string;
   },
 };
 
+const donationMethods = [
+  { field: "gcashQrEnabled", label: "GCash", src: gcashQr },
+  { field: "mayaQrEnabled", label: "Maya", src: mayaQr },
+  { field: "bankQrEnabled", label: "Bank / QR Ph", src: bankQr },
+] as const;
+
 function SiteSections() {
+  const [qrMethods, setQrMethods] = useState<ReadonlyArray<typeof donationMethods[number]>>([]);
   const [trustVisible, setTrustVisible] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -68,7 +75,9 @@ function SiteSections() {
       .then(async response => {
         if (!response.ok) return;
         const settings = await response.json();
-        if (!edited && !controller.signal.aborted) setTrustVisible(settings.trustSectionEnabled !== false);
+        if (controller.signal.aborted) return;
+        setQrMethods(donationMethods.filter(method => settings[method.field] !== false));
+        if (!edited) setTrustVisible(settings.trustSectionEnabled !== false);
       })
       .catch(() => {});
     return () => {
@@ -299,7 +308,7 @@ function SiteSections() {
           </div>
         </section>}
 
-        {trustVisible && <section className="support-section" id="support">
+        {trustVisible && qrMethods.length > 0 && <section className="support-section" id="support">
           <div className="section-shell support-card">
             <div>
               <div className="section-label">KEEP THE TRACKER FREE</div>
@@ -316,15 +325,15 @@ function SiteSections() {
           <button className="donation-modal-close" type="button" aria-label="Close donation window" onClick={closeModalRoute}>×</button>
           <div className="donation-modal-heading">
             <div className="section-label">SUPPORT PRICETRACK PH</div>
-            <h3 id="donation-title">Choose a QR code to donate.</h3>
-            <p>Scan the option that works best for you.</p>
+            <h3 id="donation-title">{qrMethods.length === 1 ? `Donate with ${qrMethods[0].label}` : "Choose a QR code to donate."}</h3>
+            <p>{qrMethods.length ? "Scan a QR code to donate." : "Donation options are currently unavailable."}</p>
           </div>
-          <div className="donation-qr-grid" onScroll={(event) => setDonationQrIndex(donationPageIndex(event.currentTarget.scrollLeft, event.currentTarget.clientWidth, 3))}>
-            {[{ label: "GCash", src: gcashQr }, { label: "Maya", src: mayaQr }, { label: "Bank / QR Ph", src: bankQr }].map((item) => <div className="donation-qr-card" key={item.label}><img className="donation-qr-image" src={item.src} alt={`${item.label} donation QR code`} /><strong>{item.label}</strong></div>)}
+          <div className="donation-qr-grid" style={qrMethods.length ? { gridTemplateColumns: `repeat(${qrMethods.length}, minmax(0, 1fr))`, maxWidth: `${qrMethods.length * 260}px`, marginInline: "auto" } : undefined} onScroll={(event) => setDonationQrIndex(donationPageIndex(event.currentTarget.scrollLeft, event.currentTarget.clientWidth, qrMethods.length))}>
+            {qrMethods.map((item) => <div className="donation-qr-card" key={item.label}><img className="donation-qr-image" src={item.src} alt={`${item.label} donation QR code`} /><strong>{item.label}</strong></div>)}
           </div>
-          <div className="donation-qr-dots" role="status" aria-label={`QR code ${donationQrIndex + 1} of 3`}>
-            {[0, 1, 2].map((index) => <span className={index === donationQrIndex ? "active" : ""} aria-hidden="true" key={index} />)}
-          </div>
+          {qrMethods.length > 1 && <div className="donation-qr-dots" role="status" aria-label={`QR code ${donationQrIndex + 1} of ${qrMethods.length}`}>
+            {qrMethods.map((_, index) => <span className={index === donationQrIndex ? "active" : ""} aria-hidden="true" key={index} />)}
+          </div>}
           <p className="donation-thanks">Thank you for helping keep PriceTrack PH free.</p>
         </section>
       </div>}
