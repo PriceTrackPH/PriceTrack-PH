@@ -679,9 +679,9 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
                 onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
                 {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
               </button></div>
-              <fieldset style={{ gridColumn: "1 / -1", border: 0, margin: 0, padding: 0 }}>
-                <legend>Donation QR codes</legend>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+              <fieldset style={{ gridColumn: "1 / -1", justifySelf: "end", minWidth: 0, maxWidth: "100%", border: 0, margin: 0, padding: 0 }}>
+                <legend style={{ marginInlineStart: "auto" }}>Donation QR codes</legend>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
                   {(Object.keys(donationQrLabels) as DonationQrField[]).map(field => (
                     <button type="button" key={field}
                       aria-pressed={adSettings?.[field] === true}
