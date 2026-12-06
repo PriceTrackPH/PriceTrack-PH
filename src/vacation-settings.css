@@ -18,3 +18,17 @@ html[data-theme=dark] .vacation-controls input { color-scheme: dark; }
   .vacation-settings .vacation-switch { justify-self: start; }
   .vacation-controls > * { flex: 1 1 145px; min-width: 0; }
 }
+
+.vacation-settings .vacation-actions { display: grid; gap: 8px; justify-self: end; }
+.vacation-actions .vacation-switch, .vacation-actions .vacation-picker {
+  width: 100%; box-sizing: border-box; justify-content: center; align-items: center;
+}
+.vacation-actions .vacation-picker {
+  display: flex; position: relative; overflow: hidden; min-height: 42px;
+  padding: 8px 16px; border: 1px solid #008564; border-radius: 9px;
+  background: #00f8b9; color: #10221c; font: inherit; font-weight: 700;
+}
+.vacation-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.vacation-picker:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.vacation-picker:has(input:disabled) { opacity: .55; }
+@media (max-width: 640px) { .vacation-settings .vacation-actions { justify-self: start; } }
