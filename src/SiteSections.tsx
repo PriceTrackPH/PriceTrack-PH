@@ -57,7 +57,7 @@ const footerModalContent: Record<FooterModalKey, { label: string; title: string;
 const donationMethods = [
   { field: "gcashQrEnabled", label: "GCash", src: gcashQr },
   { field: "mayaQrEnabled", label: "Maya", src: mayaQr },
-  { field: "bankQrEnabled", label: "Bank / QR Ph", src: bankQr },
+  { field: "bankQrEnabled", label: "Bank", src: bankQr },
 ] as const;
 
 function SiteSections() {
