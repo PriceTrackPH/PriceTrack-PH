@@ -55,6 +55,28 @@ const footerModalContent: Record<FooterModalKey, { label: string; title: string;
 };
 
 function SiteSections() {
+  const [trustVisible, setTrustVisible] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let edited = false;
+    const onChange = (event: Event) => {
+      edited = true;
+      setTrustVisible((event as CustomEvent<boolean>).detail);
+    };
+    window.addEventListener("trust-visibility-change", onChange);
+    void fetch("/api/site-settings", { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) return;
+        const settings = await response.json();
+        if (!edited && !controller.signal.aborted) setTrustVisible(settings.trustSectionEnabled !== false);
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+      window.removeEventListener("trust-visibility-change", onChange);
+    };
+  }, []);
+
   const chromeWebStoreUrl = "https://chromewebstore.google.com/detail/ilabeaeblpcleaipmnppibbfhjknlmeo";
   const isAdminPage = ["/admin/articles", "/admin/articles/", "/admin", "/admin/", "/admin/health", "/admin/health/", "/admin/affiliate", "/admin/affiliate/", "/admin/settings", "/admin/settings/", "/admin/ads", "/admin/ads/", "/admin/collector", "/admin/collector/", "/admin/store-scanner", "/admin/store-scanner/", "/admin/monitoring", "/admin/monitoring/"].includes(window.location.pathname);
   const isWatchlistPage = /^\/(?:watchlist|firefox|mobile-extensions|collector)\/?$/.test(window.location.pathname) || /^\/articles(?:\/|$)/.test(window.location.pathname);
@@ -265,7 +287,7 @@ function SiteSections() {
           </div>
         </section>}
 
-        <section className="trust-section" id="how-it-works">
+        {trustVisible && <section className="trust-section" id="how-it-works">
           <div className="section-shell">
             <div className="section-label">BUILT ON TRUST</div>
             <h2>Clear about where the money<br />comes from.</h2>
@@ -275,7 +297,7 @@ function SiteSections() {
               <article><span>03</span><h3>Affiliate disclosure</h3><p>If a purchase link earns commission, you will see the disclosure before clicking it.</p></article>
             </div>
           </div>
-        </section>
+        </section>}
 
         <section className="support-section" id="support">
           <div className="section-shell support-card">
