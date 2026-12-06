@@ -48,7 +48,10 @@ type AffiliateImportResult = {
   driveArchive: "saved" | "failed" | "not-configured";
 };
 
-type AdSettings = {
+const donationQrLabels = { gcashQrEnabled: "GCash", mayaQrEnabled: "Maya", bankQrEnabled: "Bank / QR Ph" } as const;
+type DonationQrField = keyof typeof donationQrLabels;
+
+type AdSettings = Record<DonationQrField, boolean> & {
   trustSectionEnabled: boolean;
   linkClickCounts?: { shopee: number; affiliate: number };
   adsEnabled: boolean;
@@ -104,7 +107,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
   const [vacationBusy, setVacationBusy] = useState(false);
   const [vacationMessage, setVacationMessage] = useState("");
   const [trustMessage, setTrustMessage] = useState("");
-  const [linkBusy, setLinkBusy] = useState<"shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled" | null>(null);
+  const [linkBusy, setLinkBusy] = useState<"shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled" | DonationQrField | null>(null);
   const [linkMessage, setLinkMessage] = useState("");
   const [clickRefreshBusy, setClickRefreshBusy] = useState(false);
   const [adsMessage, setAdsMessage] = useState("");
@@ -467,10 +470,11 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
     }
   }
 
-  async function updateLink(field: "shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled", enabled: boolean) {
+  async function updateLink(field: "shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled" | DonationQrField, enabled: boolean) {
     setLinkBusy(field);
     const isTrust = field === "trustSectionEnabled";
-    const setMessage = isTrust ? setTrustMessage : setLinkMessage;
+    const qrLabel = donationQrLabels[field as DonationQrField];
+    const setMessage = isTrust || qrLabel ? setTrustMessage : setLinkMessage;
     setMessage("");
     try {
       const response = await fetch("/api/site-settings", {
@@ -482,7 +486,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
       if (!response.ok) throw new Error(payload.error || "Unable to update visibility.");
       setAdSettings(payload as AdSettings);
       if (isTrust) window.dispatchEvent(new CustomEvent("trust-visibility-change", { detail: payload.trustSectionEnabled }));
-      setMessage(`${isTrust ? "Trust and donation section visibility" : field === "shopeeLinkEnabled" ? "Shopee link" : "Affiliate link"} is now ${enabled ? "shown" : "hidden"}.`);
+      setMessage(`${qrLabel || (isTrust ? "Trust and donation section visibility" : field === "shopeeLinkEnabled" ? "Shopee link" : "Affiliate link")} is now ${enabled ? "shown" : "hidden"}.`);
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Unable to update visibility.");
     } finally {
@@ -664,6 +668,18 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
                 onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
                 {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
               </button></div>
+              <fieldset style={{ gridColumn: "1 / -1", border: 0, margin: 0, padding: 0 }}>
+                <legend>Donation QR codes</legend>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
+                  {(Object.keys(donationQrLabels) as DonationQrField[]).map(field => (
+                    <label key={field}>
+                      <input type="checkbox" checked={adSettings?.[field] ?? true}
+                        disabled={!adSettings || linkBusy !== null}
+                        onChange={event => void updateLink(field, event.target.checked)} /> {donationQrLabels[field]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
             </section>}
 
