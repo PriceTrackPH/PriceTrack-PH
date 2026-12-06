@@ -1,9 +1,7 @@
 .health-ads.vacation-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 18px 24px; }
 .vacation-settings .vacation-switch, .vacation-settings .vacation-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.vacation-settings .vacation-switch { color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; padding: 8px 0; }
-.vacation-switch i { display: inline-flex; align-items: center; box-sizing: border-box; width: 36px; height: 22px; padding: 3px; border-radius: 20px; background: #64726c; }
-.vacation-switch i::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: white; }
-.vacation-switch[aria-checked=true] i { background: #008564; justify-content: flex-end; }
+.vacation-settings .vacation-switch { justify-self: end; min-height: 42px; padding: 8px 16px; border: 1px solid #008564; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.vacation-settings .vacation-switch[aria-checked=true] { background: #00f8b9; color: #10221c; }
 .vacation-settings .vacation-schedule { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid color-mix(in srgb,currentColor 18%,transparent); }
 .vacation-schedule label { display: block; margin-bottom: 8px; font-weight: 600; }
 .vacation-controls input, .vacation-controls button, .vacation-settings .vacation-remove { box-sizing: border-box; min-height: 42px; border-radius: 8px; padding: 6px 12px; font: inherit; }
@@ -11,8 +9,9 @@
 html[data-theme=dark] .vacation-controls input { color-scheme: dark; }
 .vacation-controls button { background: #1b1844; color: white; border: 1px solid #655f92; cursor: pointer; }
 .vacation-settings button:disabled { opacity: .55; cursor: default; }
-.vacation-settings .vacation-day { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.vacation-settings .vacation-remove { background: transparent; color: inherit; border: 0; text-decoration: underline; cursor: pointer; }
+.vacation-settings .vacation-day { display: grid; grid-template-columns: 7.25rem max-content; align-items: center; gap: 8px; margin-top: 2px; }
+.vacation-controls + .vacation-day { margin-top: 10px; }
+.vacation-settings .vacation-remove { min-height: 32px; padding: 4px 8px; background: transparent; color: inherit; border: 0; text-decoration: underline; cursor: pointer; }
 .vacation-settings .health-ads-message { grid-column: 1 / -1; }
 @media (max-width: 640px) {
   .health-ads.vacation-settings { grid-template-columns: minmax(0,1fr); gap: 12px; }
