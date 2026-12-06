@@ -681,18 +681,13 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               </button></div>
               <fieldset style={{ gridColumn: "1 / -1", justifySelf: "end", minWidth: 0, maxWidth: "100%", border: 0, margin: 0, padding: 0 }}>
                 <legend style={{ marginInlineStart: "auto" }}>Donation QR codes</legend>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
+                <div className="health-ads-control" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginTop: 8 }}>
                   {(Object.keys(donationQrLabels) as DonationQrField[]).map(field => (
                     <button type="button" key={field}
                       aria-pressed={adSettings?.[field] === true}
                       disabled={!adSettings || linkBusy !== null}
                       onClick={() => void updateLink(field, adSettings?.[field] === false)}
-                      style={{
-                        borderRadius: 999, minHeight: 40, padding: "6px 18px", fontWeight: 600,
-                        background: adSettings?.[field] ? "#00F8B9" : "transparent",
-                        color: adSettings?.[field] ? "#10221c" : "inherit",
-                        border: adSettings?.[field] ? "1px solid transparent" : "1px solid currentColor"
-                      }}>
+                      style={{ width: "100%" }}>
                       {donationQrLabels[field]}
                     </button>
                   ))}
