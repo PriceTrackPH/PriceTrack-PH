@@ -1,3 +1,4 @@
+import "./vacation-settings.css";
 import { FormEvent, useEffect, useState } from "react";
 import { healthProductLinkProps } from "./admin-product-link.js";
 import { priorityNoticeChangeEvent, priorityNoticeEnabledKey, savePriorityPushSubscription, removePriorityPushSubscription } from "./priority-queue-alerts";
@@ -585,23 +586,26 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               {linkMessage && <p className="health-ads-message" role="status">{linkMessage}</p>}
             </section>}
 
-            {isSettings && <section className="health-ads" aria-labelledby="vacation-heading">
+            {isSettings && <section className="health-ads vacation-settings" aria-labelledby="vacation-heading">
               <div>
-                <span className="health-kicker">COLLECTION NOTICE</span>
                 <h2 id="vacation-heading">Vacation mode</h2>
-                <p>Show a vacation notice in accepted collection-request messages. Recording, requests, queues, and collection continue normally.</p>
+                <p>Let shoppers know price updates may take longer during a day off. Collection continues as usual.</p>
               </div>
-              <div className="health-ads-control">
-                <button type="button" disabled={vacationBusy || !adSettings}
-                  aria-pressed={adSettings?.manualVacation === true}
-                  onClick={() => void updateVacation(!adSettings?.manualVacation)}>
-                  {vacationBusy ? "Saving…" : `Manual vacation ${adSettings?.manualVacation ? "ON" : "OFF"}`}
-                </button>
-              </div>
-              <div>
-                <label>Day off (Philippine time) <input type="date" value={dayOff} onChange={event => setDayOff(event.target.value)} /></label>
-                <button type="button" disabled={!adSettings || vacationBusy || !dayOff} onClick={() => void updateVacation(true, dayOff)}>Schedule day off</button>
-                {adSettings?.daysOff?.map(date => <p key={date}>{date} <button type="button" disabled={vacationBusy} aria-label={`Remove day off ${date}`} onClick={() => void updateVacation(false, date)}>Remove</button></p>)}
+              <button type="button" className="vacation-switch" role="switch" aria-label="Manual vacation mode"
+                disabled={vacationBusy || !adSettings} aria-checked={adSettings?.manualVacation === true}
+                onClick={() => void updateVacation(!adSettings?.manualVacation)}>
+                Manual mode <i aria-hidden="true" />
+              </button>
+              <div className="vacation-schedule">
+                <label htmlFor="vacation-day-off">Day off (Philippine time)</label>
+                <div className="vacation-controls">
+                  <input id="vacation-day-off" type="date" value={dayOff} onChange={event => setDayOff(event.target.value)} />
+                  <button type="button" disabled={!adSettings || vacationBusy || !dayOff} onClick={() => void updateVacation(true, dayOff)}>Schedule day off</button>
+                </div>
+                {adSettings?.daysOff?.map(date => <div className="vacation-day" key={date}>
+                  <time dateTime={date}>{new Date(date + "T00:00:00Z").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" })}</time>
+                  <button type="button" className="vacation-remove" disabled={vacationBusy} aria-label={`Remove day off ${date}`} onClick={() => void updateVacation(false, date)}>Remove</button>
+                </div>)}
               </div>
               {vacationMessage && <p className="health-ads-message" role="status">{vacationMessage}</p>}
             </section>}
