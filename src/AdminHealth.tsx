@@ -594,13 +594,13 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               <button type="button" className="vacation-switch" role="switch" aria-label="Manual vacation mode"
                 disabled={vacationBusy || !adSettings} aria-checked={adSettings?.manualVacation === true}
                 onClick={() => void updateVacation(!adSettings?.manualVacation)}>
-                Manual mode <i aria-hidden="true" />
+                Vacation
               </button>
               <div className="vacation-schedule">
                 <label htmlFor="vacation-day-off">Day off (Philippine time)</label>
                 <div className="vacation-controls">
                   <input id="vacation-day-off" type="date" value={dayOff} onChange={event => setDayOff(event.target.value)} />
-                  <button type="button" disabled={!adSettings || vacationBusy || !dayOff} onClick={() => void updateVacation(true, dayOff)}>Schedule day off</button>
+                  <button type="button" disabled={!adSettings || vacationBusy || !dayOff} onClick={() => void updateVacation(true, dayOff)}>Schedule</button>
                 </div>
                 {adSettings?.daysOff?.map(date => <div className="vacation-day" key={date}>
                   <time dateTime={date}>{new Date(date + "T00:00:00Z").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" })}</time>
