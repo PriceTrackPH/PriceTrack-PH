@@ -49,6 +49,7 @@ type AffiliateImportResult = {
 };
 
 type AdSettings = {
+  trustSectionEnabled: boolean;
   linkClickCounts?: { shopee: number; affiliate: number };
   adsEnabled: boolean;
   vacationMode: boolean;
@@ -102,7 +103,8 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
   const [dayOff, setDayOff] = useState("");
   const [vacationBusy, setVacationBusy] = useState(false);
   const [vacationMessage, setVacationMessage] = useState("");
-  const [linkBusy, setLinkBusy] = useState<"shopeeLinkEnabled" | "affiliateLinkEnabled" | null>(null);
+  const [trustMessage, setTrustMessage] = useState("");
+  const [linkBusy, setLinkBusy] = useState<"shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled" | null>(null);
   const [linkMessage, setLinkMessage] = useState("");
   const [clickRefreshBusy, setClickRefreshBusy] = useState(false);
   const [adsMessage, setAdsMessage] = useState("");
@@ -465,9 +467,11 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
     }
   }
 
-  async function updateLink(field: "shopeeLinkEnabled" | "affiliateLinkEnabled", enabled: boolean) {
+  async function updateLink(field: "shopeeLinkEnabled" | "affiliateLinkEnabled" | "trustSectionEnabled", enabled: boolean) {
     setLinkBusy(field);
-    setLinkMessage("");
+    const isTrust = field === "trustSectionEnabled";
+    const setMessage = isTrust ? setTrustMessage : setLinkMessage;
+    setMessage("");
     try {
       const response = await fetch("/api/site-settings", {
         method: "PATCH",
@@ -475,11 +479,12 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
         body: JSON.stringify({ [field]: enabled }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "Unable to update link visibility.");
+      if (!response.ok) throw new Error(payload.error || "Unable to update visibility.");
       setAdSettings(payload as AdSettings);
-      setLinkMessage(`${field === "shopeeLinkEnabled" ? "Shopee" : "Affiliate"} link is now ${enabled ? "shown" : "hidden"}.`);
+      if (isTrust) window.dispatchEvent(new CustomEvent("trust-visibility-change", { detail: payload.trustSectionEnabled }));
+      setMessage(`${isTrust ? "Built on trust" : field === "shopeeLinkEnabled" ? "Shopee link" : "Affiliate link"} is now ${enabled ? "shown" : "hidden"}.`);
     } catch (cause) {
-      setLinkMessage(cause instanceof Error ? cause.message : "Unable to update link visibility.");
+      setMessage(cause instanceof Error ? cause.message : "Unable to update visibility.");
     } finally {
       setLinkBusy(null);
     }
@@ -584,6 +589,19 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
                 ))}
               </div>
               {linkMessage && <p className="health-ads-message" role="status">{linkMessage}</p>}
+            </section>}
+
+            {isSettings && <section className="health-ads" aria-labelledby="trust-visibility-heading">
+              <div><h2 id="trust-visibility-heading">Built on trust</h2>
+                <p>Show the trust section on public pages.</p>
+              </div>
+              <div className="health-ads-control"><button type="button"
+                aria-label="Show Built on trust"
+                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
+                onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
+                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
+              </button></div>
+              {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
             </section>}
 
             {isSettings && <section className="health-ads vacation-settings" aria-labelledby="vacation-heading">
