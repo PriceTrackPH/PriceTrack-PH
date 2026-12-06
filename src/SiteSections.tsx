@@ -299,7 +299,7 @@ function SiteSections() {
           </div>
         </section>}
 
-        <section className="support-section" id="support">
+        {trustVisible && <section className="support-section" id="support">
           <div className="section-shell support-card">
             <div>
               <div className="section-label">KEEP THE TRACKER FREE</div>
@@ -308,7 +308,7 @@ function SiteSections() {
             </div>
             <button type="button" onClick={() => openModalRoute("donate")}>♡ Donate to PriceTrack PH</button>
           </div>
-        </section>
+        </section>}
       </>}
 
       {donationOpen && !isAdminPage && <div className="donation-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModalRoute(); }}>
