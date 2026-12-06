@@ -482,7 +482,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
       if (!response.ok) throw new Error(payload.error || "Unable to update visibility.");
       setAdSettings(payload as AdSettings);
       if (isTrust) window.dispatchEvent(new CustomEvent("trust-visibility-change", { detail: payload.trustSectionEnabled }));
-      setMessage(`${isTrust ? "Built on trust" : field === "shopeeLinkEnabled" ? "Shopee link" : "Affiliate link"} is now ${enabled ? "shown" : "hidden"}.`);
+      setMessage(`${isTrust ? "Trust and donation section visibility" : field === "shopeeLinkEnabled" ? "Shopee link" : "Affiliate link"} is now ${enabled ? "shown" : "hidden"}.`);
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Unable to update visibility.");
     } finally {
@@ -591,19 +591,6 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               {linkMessage && <p className="health-ads-message" role="status">{linkMessage}</p>}
             </section>}
 
-            {isSettings && <section className="health-ads" aria-labelledby="trust-visibility-heading">
-              <div><h2 id="trust-visibility-heading">Built on trust</h2>
-                <p>Show the trust section on public pages.</p>
-              </div>
-              <div className="health-ads-control"><button type="button"
-                aria-label="Show Built on trust"
-                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
-                onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
-                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
-              </button></div>
-              {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
-            </section>}
-
             {isSettings && <section className="health-ads vacation-settings" aria-labelledby="vacation-heading">
               <div>
                 <h2 id="vacation-heading">Vacation mode</h2>
@@ -665,6 +652,19 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               })()}>{backupBusy ? "Backing up…" : "Backup"}</button>
               </div></div>
               {backupMessage && <p className="health-ads-message" role="status">{backupMessage}</p>}
+            </section>}
+
+            {isSettings && <section className="health-ads" aria-labelledby="trust-visibility-heading">
+              <div><h2 id="trust-visibility-heading">Trust and donations</h2>
+                <p>Show “Built on trust” and “Keep the tracker free” on public pages.</p>
+              </div>
+              <div className="health-ads-control"><button type="button"
+                aria-label="Show trust and donation sections"
+                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
+                onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
+                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
+              </button></div>
+              {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
             </section>}
 
             {isSettings && <section className="health-ads" aria-labelledby="finish-due-heading">
