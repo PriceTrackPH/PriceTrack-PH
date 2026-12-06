@@ -48,7 +48,7 @@ type AffiliateImportResult = {
   driveArchive: "saved" | "failed" | "not-configured";
 };
 
-const donationQrLabels = { gcashQrEnabled: "GCash", mayaQrEnabled: "Maya", bankQrEnabled: "Bank / QR Ph" } as const;
+const donationQrLabels = { gcashQrEnabled: "GCash", mayaQrEnabled: "Maya", bankQrEnabled: "Bank" } as const;
 type DonationQrField = keyof typeof donationQrLabels;
 
 type AdSettings = Record<DonationQrField, boolean> & {
@@ -670,13 +670,20 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               </button></div>
               <fieldset style={{ gridColumn: "1 / -1", border: 0, margin: 0, padding: 0 }}>
                 <legend>Donation QR codes</legend>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {(Object.keys(donationQrLabels) as DonationQrField[]).map(field => (
-                    <label key={field}>
-                      <input type="checkbox" checked={adSettings?.[field] ?? true}
-                        disabled={!adSettings || linkBusy !== null}
-                        onChange={event => void updateLink(field, event.target.checked)} /> {donationQrLabels[field]}
-                    </label>
+                    <button type="button" key={field}
+                      aria-pressed={adSettings?.[field] === true}
+                      disabled={!adSettings || linkBusy !== null}
+                      onClick={() => void updateLink(field, adSettings?.[field] === false)}
+                      style={{
+                        borderRadius: 999, minHeight: 40, padding: "6px 18px", fontWeight: 600,
+                        background: adSettings?.[field] ? "#00F8B9" : "transparent",
+                        color: adSettings?.[field] ? "#10221c" : "inherit",
+                        border: adSettings?.[field] ? "1px solid transparent" : "1px solid currentColor"
+                      }}>
+                      {donationQrLabels[field]}
+                    </button>
                   ))}
                 </div>
               </fieldset>
