@@ -80,7 +80,8 @@ export function startPriorityQueueAlerts() {
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification("Priority Queue ready", {
           body: `${newlyDue.length} product${newlyDue.length === 1 ? " is" : "s are"} available to check.`,
-          icon: "/icons/icon-192.png", tag: "priority-queue-due", data: { url: "/admin/collector" },
+          icon: "/icons/priority-queue-logo.png",
+          tag: "priority-queue-due", data: { url: "/admin/collector" },
         });
       }
       localStorage.setItem(priorityNoticeSeenKey, JSON.stringify(keys));

@@ -1,8 +1,9 @@
-const CACHE_NAME = "pricetrack-ph-shell-v1";
+const CACHE_NAME = "pricetrack-ph-shell-v2";
 const OFFLINE_FILES = [
   "/offline.html",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
+  "/icons/priority-queue-logo.png",
   "/icons/icon-512.png"
 ];
 
@@ -58,6 +59,7 @@ self.addEventListener("push", (event) => {
   try { message = event.data?.json() || {}; } catch { /* Ignore malformed payloads. */ }
   event.waitUntil(self.registration.showNotification(message.title || "Priority Queue ready", {
     body: message.body || "Products are available to check.",
-    icon: "/icons/icon-192.png", tag: "priority-queue-due", data: { url: "/admin/collector" },
+    icon: "/icons/priority-queue-logo.png",
+    tag: "priority-queue-due", data: { url: "/admin/collector" },
   }));
 });
