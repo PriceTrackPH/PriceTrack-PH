@@ -295,6 +295,9 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
     setLoading(true);
     setError("");
     try {
+      if (view === "settings") {
+        void loadSiteSettings(nextToken).catch((cause) => setAdsMessage(cause instanceof Error ? cause.message : "Unable to load ad settings."));
+      }
       const response = await fetch("/api/admin-health", {
         headers: { Authorization: `Bearer ${nextToken}` },
         cache: "no-store",
@@ -318,7 +321,6 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
       setData(payload as HealthData);
       if (view === "affiliate") void loadAffiliateSummary(nextToken);
       if (view === "settings") {
-        void loadSiteSettings(nextToken).catch((cause) => setAdsMessage(cause instanceof Error ? cause.message : "Unable to load ad settings."));
         void loadFavorites(nextToken);
       }
     } catch (cause) {
@@ -684,9 +686,9 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
                   ))}
                 <button type="button"
                 aria-label="Show trust and donation sections"
-                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
+                aria-busy={!adSettings} aria-pressed={adSettings ? adSettings.trustSectionEnabled !== false : undefined} disabled={!adSettings || linkBusy !== null}
                 onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
-                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
+                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "—" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
               </button>
               </div>
               {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
