@@ -92,6 +92,7 @@ type AdminHealthProps = {
 
 export default function AdminHealth({ view = "health" }: AdminHealthProps) {
   const [token, setToken] = useState(() => sessionStorage.getItem("pricetrack-admin-health-token") || "");
+  const [sessionReady, setSessionReady] = useState(false);
   const [data, setData] = useState<HealthData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -298,7 +299,8 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
       if (view === "settings") {
         void loadSiteSettings(nextToken).catch((cause) => setAdsMessage(cause instanceof Error ? cause.message : "Unable to load ad settings."));
       }
-      const response = await fetch("/api/admin-health", {
+      const needsDiagnostics = view === "health";
+      const response = await fetch(needsDiagnostics ? "/api/admin-health" : "/api/admin-health?session=1", {
         headers: { Authorization: `Bearer ${nextToken}` },
         cache: "no-store",
       });
@@ -318,12 +320,14 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
         window.location.replace("/admin/health");
         return;
       }
-      setData(payload as HealthData);
+      setSessionReady(true);
+      if (needsDiagnostics) setData(payload as HealthData);
       if (view === "affiliate") void loadAffiliateSummary(nextToken);
       if (view === "settings") {
         void loadFavorites(nextToken);
       }
     } catch (cause) {
+      setSessionReady(false);
       setData(null);
       setError(cause instanceof Error ? cause.message : "Unable to load diagnostics.");
     } finally {
@@ -518,7 +522,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
             </div>
             {error && <p role="alert">{error}</p>}
           </form>
-        ) : !data ? (
+        ) : !(isAffiliate || isSettings ? sessionReady : data) ? (
           <div className="health-empty">{loading ? "Opening dashboard…" : error || "Opening dashboard…"}</div>
         ) : (
           <>
@@ -773,13 +777,13 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               {favoriteMessage && <p className="admin-favorites-message" role="status">{favoriteMessage}</p>}
             </section>}
 
-            {!isAffiliate && !isSettings && <section className={`health-status ${isHealthy ? "healthy" : "attention"}`}>
+            {data && !isAffiliate && !isSettings && <section className={`health-status ${isHealthy ? "healthy" : "attention"}`}>
               <strong>{isHealthy ? "Recording looks healthy" : "Review recent recording issues"}</strong>
               <span>Last successful recording: {dateLabel(data.summary.lastSuccess)}</span>
               <button type="button" onClick={() => void load()} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
             </section>}
 
-            {!isAffiliate && !isSettings && <section className="health-stats" aria-label="30-day diagnostic summary">
+            {data && !isAffiliate && !isSettings && <section className="health-stats" aria-label="30-day diagnostic summary">
               <div><span>Events</span><strong>{data.summary.total}</strong></div>
               <div><span>Failures</span><strong>{data.summary.failures}</strong></div>
               <div><span>Partial</span><strong>{data.summary.partial}</strong></div>
@@ -787,7 +791,7 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
               <div><span>Variation changes</span><strong>{data.summary.variationChanges}</strong></div>
             </section>}
 
-            {!isAffiliate && !isSettings && <section className="health-events">
+            {data && !isAffiliate && !isSettings && <section className="health-events">
               <div className="health-events-heading">
                 <h2>Recent events</h2>
                 <span>Last 30 days · no personal data or full URLs</span>
