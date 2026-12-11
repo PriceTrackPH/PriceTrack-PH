@@ -681,3 +681,22 @@ html:not([data-theme="dark"]) .admin-collector-elapsed { background: #171b1a; co
 
 /* Recorded product metrics share the last-checked line and its theme color. */
 .report-product-metric { display: inline-block; white-space: nowrap; color: inherit; }
+
+.health-ads-control.trust-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  align-self: center;
+  align-items: stretch;
+  width: min(100%, 21rem);
+  justify-self: end;
+}
+.trust-controls button { border-radius: 0; padding-inline: .65rem; }
+.trust-controls button:first-child { border-radius: 10px 0 0 10px; }
+.trust-controls button:last-child { border-radius: 0 10px 10px 0; }
+.trust-controls button[aria-pressed="true"] { background: #00f8b9; }
+.trust-controls button[aria-pressed="false"]:not(:disabled) { background: #303936; color: white; opacity: 1; }
+.trust-controls button:focus-visible { outline-offset: -3px; }
+@media (min-width: 761px) {
+  .health-ads-control.trust-controls { width: 21rem; }
+}

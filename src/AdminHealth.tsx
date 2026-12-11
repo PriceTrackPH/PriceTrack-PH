@@ -671,28 +671,24 @@ export default function AdminHealth({ view = "health" }: AdminHealthProps) {
 
             {isSettings && <section className="health-ads" aria-labelledby="trust-visibility-heading">
               <div><h2 id="trust-visibility-heading">Trust and donations</h2>
-                <p>Show “Built on trust” and “Keep the tracker free” on public pages.</p>
+                <p>Show trust and donation sections and choose which QR codes appear.</p>
               </div>
-              <div className="health-ads-control"><button type="button"
-                aria-label="Show trust and donation sections"
-                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
-                onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
-                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
-              </button></div>
-              <fieldset style={{ gridColumn: "1 / -1", justifySelf: "end", minWidth: 0, maxWidth: "100%", border: 0, margin: 0, padding: 0 }}>
-                <legend style={{ marginInlineStart: "auto" }}>Donation QR codes</legend>
-                <div className="health-ads-control" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, marginTop: 8 }}>
+              <div className="health-ads-control trust-controls" role="group" aria-label="Donation QR codes and section visibility">
                   {(Object.keys(donationQrLabels) as DonationQrField[]).map(field => (
                     <button type="button" key={field}
                       aria-pressed={adSettings?.[field] === true}
                       disabled={!adSettings || linkBusy !== null}
-                      onClick={() => void updateLink(field, adSettings?.[field] === false)}
-                      style={{ width: "100%" }}>
+                      onClick={() => void updateLink(field, adSettings?.[field] === false)}>
                       {donationQrLabels[field]}
                     </button>
                   ))}
-                </div>
-              </fieldset>
+                <button type="button"
+                aria-label="Show trust and donation sections"
+                aria-pressed={adSettings?.trustSectionEnabled ?? true} disabled={!adSettings || linkBusy !== null}
+                onClick={() => void updateLink("trustSectionEnabled", adSettings?.trustSectionEnabled === false)}>
+                {linkBusy === "trustSectionEnabled" ? "Saving…" : !adSettings ? "Loading…" : adSettings.trustSectionEnabled === false ? "Off" : "On"}
+              </button>
+              </div>
               {trustMessage && <p className="health-ads-message" role="status">{trustMessage}</p>}
             </section>}
 
