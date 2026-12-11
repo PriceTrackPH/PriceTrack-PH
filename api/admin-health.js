@@ -1,6 +1,4 @@
-import backupHandler from "../backup/handler.js";
 import crypto from "node:crypto";
-import priorityPushHandler from "../server/priority-push.js";
 
 function send(res, status, body) {
   res.status(status).setHeader("Cache-Control", status === 200 ? "private, max-age=15" : "no-store").json(body);
@@ -39,14 +37,24 @@ export default async function handler(req, res) {
     const { default: articlesHandler } = await import("../server/article-admin-handler.js");
     return articlesHandler(req, res);
   }
-  if (req.query?.backup === "1") return backupHandler(req, res);
-  if (req.query.push) return priorityPushHandler(req, res);
+  if (req.query?.backup === "1") {
+    const { default: backupHandler } = await import("../backup/handler.js");
+    return backupHandler(req, res);
+  }
+  if (req.query.push) {
+    const { default: priorityPushHandler } = await import("../server/priority-push.js");
+    return priorityPushHandler(req, res);
+  }
   const savingLimit = req.method === "POST" && req.query.database === "1";
   if (req.method !== "GET" && !savingLimit) return send(res, 405, { error: "Method not allowed" });
 
   const expectedToken = process.env.ADMIN_HEALTH_TOKEN || "";
   const suppliedToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!secretsMatch(suppliedToken, expectedToken)) return send(res, 401, { error: "Unauthorized" });
+
+  if (req.method === "GET" && req.query.session === "1") {
+    return res.status(200).setHeader("Cache-Control", "no-store").json({ authenticated: true });
+  }
 
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
   const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
