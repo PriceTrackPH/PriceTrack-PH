@@ -110,10 +110,12 @@ export default async function handler(req, res) {
     let linkClickCounts, daysOff;
     const suppliedToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (secretsMatch(suppliedToken, process.env.ADMIN_HEALTH_TOKEN || "")) {
-      const datesResponse = await fetch(`${supabaseUrl}/rest/v1/site_settings?key=gte.${dayPrefix}${today}&key=lt.vacation_day_z&boolean_value=eq.true&select=key&order=key.asc`, { headers });
+      const [datesResponse, clicksResponse] = await Promise.all([
+        fetch(`${supabaseUrl}/rest/v1/site_settings?key=gte.${dayPrefix}${today}&key=lt.vacation_day_z&boolean_value=eq.true&select=key&order=key.asc`, { headers }),
+        fetch(`${supabaseUrl}/rest/v1/outbound_link_click_counts?select=link_type,click_count`, { headers }),
+      ]);
       if (!datesResponse.ok) throw new Error("vacation_dates_read");
       daysOff = (await datesResponse.json()).map(row => row.key).filter(key => key?.startsWith(dayPrefix)).map(key => key.slice(dayPrefix.length));
-      const clicksResponse = await fetch(`${supabaseUrl}/rest/v1/outbound_link_click_counts?select=link_type,click_count`, { headers });
       if (!clicksResponse.ok) throw new Error(`clicks_read_${clicksResponse.status}`);
       const clicks = await clicksResponse.json();
       linkClickCounts = Object.fromEntries(clicks.map((row) => [row.link_type, row.click_count]));
