@@ -700,3 +700,11 @@ html:not([data-theme="dark"]) .admin-collector-elapsed { background: #171b1a; co
 @media (min-width: 761px) {
   .health-ads-control.trust-controls { width: 21rem; }
 }
+
+.health-ads .health-ads-control button,
+.health-ads .admin-settings-link button {
+  box-sizing: border-box;
+  height: 45px;
+  min-height: 45px;
+  padding-block: 0;
+}
